@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
+<title>For Ruby — Lavender Apology & Proposal</title>
+<style>
+/* ================================
+   THEME VARIABLES
+   ================================ */
+:root{
+  --lavender: #c9a7f3;
+  --lavender-2: #e7d2ff;
+  --lavender-3: #b082f1;
+  --deep: #201433;
+  --night: #0f0a18;
+  --glass: rgba(255,255,255,0.10);
+  --glass-strong: rgba(255,255,255,0.16);
+  --stroke: rgba(255,255,255,0.28);
+  --white: #ffffff;
+  --rose: #ff7aa2;
+  --gold: #ffd166;
+  --accent: #a783ef;
+}
+
+/* ================================
+   RESET
+   ================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  color: var(--white);
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 600px at 50% 10%, rgba(255,255,255,0.08), transparent 60%),
+    linear-gradient(180deg, #d7c4ff 0%, #9e7bdc 28%, #6d51b7 55%, #392566 78%, #120a22 100%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ================================
+   BACKGROUND LAYERS
+   ================================ */
+
+/* Stars canvas */
+#stars { position: fixed; inset: 0; z-index: 0; }
+
+/* Ambient fog haze using CSS gradients (parallax via transform) */
+#fog-back, #fog-front {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1;
+}
+#fog-back::before, #fog-front::before {
+  content: "";
+  position: absolute; left: -10vw; right: -10vw; bottom: -10vh; top: 50%;
+  background:
+    radial-gradient(40% 30% at 20% 80%, rgba(201,167,243,0.14), transparent 60%),
+    radial-gradient(40% 30% at 80% 90%, rgba(231,210,255,0.14), transparent 60%),
+    radial-gradient(30% 30% at 50% 100%, rgba(255,255,255,0.08), transparent 70%);
+  filter: blur(20px);
+}
+#fog-back { transform: translateZ(0); }
+#fog-front { transform: translateZ(0); }
+@keyframes fogDriftBack { from { transform: translateX(0); } to { transform: translateX(-6vw); } }
+@keyframes fogDriftFront { from { transform: translateX(0); } to { transform: translateX(10vw); } }
+#fog-back { animation: fogDriftBack 36s ease-in-out infinite alternate; }
+#fog-front { animation: fogDriftFront 28s ease-in-out infinite alternate; }
+
+/* Sparkles / fireflies */
+.spark {
+  position: fixed; width: 6px; height: 6px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--lavender-2) 60%, transparent 70%);
+  box-shadow: 0 0 14px var(--lavender-2), 0 0 28px rgba(231,210,255,0.6);
+  animation: blink 2.8s ease-in-out infinite;
+  z-index: 1;
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.6; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* Drifting pawprints (SVG use) */
+#paws-layer { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+.paw {
+  position: absolute; width: 26px; height: 26px; opacity: 0.16;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45));
+  animation: driftPaw linear forwards;
+}
+@keyframes driftPaw {
+  0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.16; }
+  90%  { opacity: 0.16; }
+  100% { transform: translateY(-120vh) translateX(var(--x-move)) rotate(25deg); opacity: 0; }
+}
+
+/* Cat silhouette */
+.cat {
+  position: fixed; bottom: 12px; left: 12px; width: 108px; opacity: 0.92; z-index: 2;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.35));
+}
+
+/* Lavender sprigs */
+.sprig {
+  position: fixed; bottom: 0; right: 0; width: min(28vw, 240px); opacity: 0.65; z-index: 1;
+  filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35));
+}
+
+/* Moon jewel (soft lavender moon) */
+.moon {
+  position: fixed; top: 4vh; right: 6vw; z-index: 2;
+  width: 68px; height: 68px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0%, #f1e8ff 30%, rgba(255,255,255,0.08) 70%, transparent 100%);
+  box-shadow: 0 0 12px rgba(255,255,255,0.85), 0 0 48px rgba(255,255,255,0.35);
+}
+.moon:hover { filter: brightness(1.06); }
+
+/* ================================
+   MAIN STAGE
+   ================================ */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 8vh 5vw;
+  overflow-y: auto;      /* ✅ allow vertical scroll */
+  align-items: flex-start; /* ✅ top‑align content */
+}
+
+.card {
+  width: min(92vw, 920px);
+  min-height: min(72vh, 720px);
+  background: var(--glass);
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 26px;
+  box-shadow: 0 36px 80px rgba(0,0,0,0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(18px, 4vw, 48px);
+  text-align: center;
+  animation: fadeIn 900ms ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+.step { display: none; width: 100%; }
+.step.active { display: block; animation: rise 700ms ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+h1.title {
+  font-weight: 700; letter-spacing: 0.4px;
+  font-size: clamp(28px, 5.4vw, 48px);
+  text-shadow: 0 0 8px rgba(255,255,255,0.6), 0 0 24px rgba(201,167,243,0.55);
+  animation: titlePulse 4200ms ease-in-out infinite;
+}
+@keyframes titlePulse {
+  0%, 100% { text-shadow: 0 0 8px rgba(255,255,255,0.5), 0 0 22px rgba(201,167,243,0.50); }
+  50% { text-shadow: 0 0 16px rgba(255,255,255,0.9), 0 0 40px rgba(201,167,243,0.95); }
+}
+p.lead {
+  margin-top: 14px; opacity: 0.96;
+  font-size: clamp(16px, 3.6vw, 20px);
+  line-height: 1.6;
+}
+
+/* Buttons */
+.actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  appearance: none; border: none; cursor: pointer; user-select: none;
+  padding: 12px 18px; border-radius: 14px; font-weight: 600;
+  font-size: 15px; letter-spacing: 0.2px; color: #28193f;
+  background: linear-gradient(180deg, #f3ecff 0%, #dccbff 100%);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.5);
+  border: 1px solid rgba(255,255,255,0.55);
+  transition: transform 150ms ease, filter 150ms ease;
+}
+.btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(0.99); }
+
+.btn.secondary {
+  background: linear-gradient(180deg, #ffdce9 0%, #ffb3cd 100%);
+  color: #2a0e1a;
+}
+.btn.ghost {
+  background: transparent; color: var(--white);
+  border: 1px solid var(--stroke); box-shadow: none;
+}
+
+/* Bubbles (cute lines) */
+.bubbles {
+  display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 18px;
+  align-items: start; justify-items: center;
+}
+@media (min-width: 640px) {
+  .bubbles { grid-template-columns: 1fr 1fr; }
+}
+.bubble {
+  background: var(--glass-strong);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  padding: 12px 16px;
+  font-size: clamp(14px, 3.4vw, 16px);
+  max-width: 92%;
+  opacity: 0; transform: translateY(10px) scale(0.98);
+  transition: opacity 600ms ease, transform 600ms ease, box-shadow 300ms ease;
+  text-align: left;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.18);
+}
+.bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+.bubble:hover { box-shadow: 0 14px 28px rgba(0,0,0,0.26); }
+
+/* Proposal text (typewriter reveal) */
+.proposal {
+  text-align: left; margin-top: 12px; margin-inline: auto; max-width: 760px;
+  font-size: clamp(16px, 3.9vw, 20px); line-height: 1.7; opacity: 0.98;
+  white-space: pre-wrap;
+}
+.proposal p { margin-top: 14px; }
+
+/* Finale visuals */
+.confetti {
+  position: fixed; width: 8px; height: 14px; top: -10px; border-radius: 2px;
+  animation: fall linear forwards; z-index: 6;
+}
+@keyframes fall { to { transform: translateY(114vh) rotate(540deg); opacity: 0.95; } }
+
+.heart {
+  position: fixed; width: 10px; height: 10px; left: 50%; top: 50%;
+  background: radial-gradient(circle at 30% 30%, #ff97b8 0%, #ff4f7a 55%, #ff1f57 80%, transparent 81%);
+  transform: translate(-50%,-50%) rotate(45deg);
+  border-radius: 2px;
+  box-shadow: 0 0 18px rgba(255,79,122,0.6);
+  animation: pop 900ms ease forwards;
+  z-index: 7;
+}
+.heart::before, .heart::after {
+  content: ""; position: absolute; width: 10px; height: 10px; background: inherit; border-radius: 50%;
+}
+.heart::before { left: -6px; top: 0; }
+.heart::after { left: 0; top: -6px; }
+@keyframes pop {
+  0%   { transform: translate(-50%,-50%) rotate(45deg) scale(0.2); opacity: 0; }
+  60%  { transform: translate(var(--tx), var(--ty)) rotate(45deg) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--tx) + 10px), calc(var(--ty) - 20px)) rotate(45deg) scale(0.9); opacity: 0; }
+}
+
+/* Intro curtain */
+#curtain {
+  position: fixed; inset: 0; z-index: 8;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  background:
+    radial-gradient(1000px 520px at 50% 20%, rgba(255,255,255,0.10), transparent 60%),
+    linear-gradient(180deg, #efe6ff 0%, #c9a7f3 30%, #6f4fb3 60%, #0f0a18 100%);
+  animation: curtainFade 2600ms ease forwards;
+  text-align: center; padding: 0 6vw;
+}
+#curtain h2 {
+  font-size: clamp(26px, 6vw, 42px);
+  text-shadow: 0 0 12px rgba(255,255,255,0.6), 0 0 34px rgba(201,167,243,0.65);
+}
+#curtain p { margin-top: 10px; opacity: 0.92; }
+@keyframes curtainFade { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+/* Reduced motion: simplify */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Responsiveness */
+@media (max-width: 560px) {
+  .card { min-height: min(70vh, 680px); }
+}
+</style>
+</head>
+<body>
+
+<!-- STARFIELD -->
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<!-- HAZE / FOG PARALLAX -->
+<div id="fog-back" aria-hidden="true"></div>
+<div id="fog-front" aria-hidden="true"></div>
+
+<!-- SPARKLES AND PAW LAYER -->
+<div id="paws-layer" aria-hidden="true"></div>
+
+<!-- MOON JEWEL -->
+<div class="moon" aria-label="Moon"></div>
+
+<!-- CAT SILHOUETTE -->
+<svg class="cat" viewBox="0 0 128 128" role="img" aria-label="Cat silhouette">
+  <path fill="#1a102a" d="M84,30c6,6,8,18,6,26c8,4,12,14,12,22c0,18-12,24-26,24c-12,0-26-8-26-20c0-10,8-18,16-22c-2-6-2-16,2-22c2-4,8-10,16-8z"/>
+  <circle cx="92" cy="46" r="2.5" fill="#e6d4ff"/>
+</svg>
+
+<!-- LAVENDER SPRIGS -->
+<svg class="sprig" viewBox="0 0 120 240" aria-hidden="true">
+  <defs>
+    <linearGradient id="stem" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7b62bf"/><stop offset="100%" stop-color="#4d2e88"/>
+    </linearGradient>
+    <radialGradient id="bud" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#f6e8ff"/><stop offset="60%" stop-color="#c9a7f3"/><stop offset="100%" stop-color="#9c7bd9"/>
+    </radialGradient>
+  </defs>
+  <path d="M60 240 C58 180, 66 120, 60 60" stroke="url(#stem)" stroke-width="4" fill="none"/>
+  <g fill="url(#bud)" opacity="0.9">
+    <ellipse cx="58" cy="200" rx="8" ry="12"/>
+    <ellipse cx="62" cy="180" rx="9" ry="12"/>
+    <ellipse cx="56" cy="160" rx="8" ry="12"/>
+    <ellipse cx="60" cy="140" rx="9" ry="12"/>
+    <ellipse cx="54" cy="120" rx="8" ry="12"/>
+    <ellipse cx="58" cy="100" rx="9" ry="12"/>
+    <ellipse cx="52" cy="80" rx="8" ry="12"/>
+  </g>
+</svg>
+
+<!-- PAWPRINT SYMBOL -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="pawSymbol" viewBox="0 0 64 64">
+      <circle cx="20" cy="20" r="8" fill="#ffffff"/>
+      <circle cx="44" cy="20" r="8" fill="#ffffff"/>
+      <circle cx="16" cy="40" r="8" fill="#ffffff"/>
+      <circle cx="48" cy="40" r="8" fill="#ffffff"/>
+      <ellipse cx="32" cy="36" rx="14" ry="12" fill="#ffffff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- INTRO CURTAIN -->
+<div id="curtain" role="dialog" aria-live="polite" aria-modal="true">
+  <h2>Ruby, can we talk?</h2>
+  <p>Give me a minute to be honest, a little silly, and very real.</p>
+</div>
+
+<!-- MAIN STAGE -->
+<div class="stage" aria-live="polite">
+  <div class="card" role="region" aria-label="Apology and proposal">
+
+    <!-- STEP 1: APOLOGY -->
+    <section class="step active" id="step1" tabindex="0" aria-labelledby="t1">
+      <h1 class="title" id="t1">I’m sorry — in lavender, not roses</h1>
+      <p class="lead">
+        I know I hurt you. You deserved better words, better patience — better me.
+        I don’t want to cover it up with roses. I want to offer you lavender:
+        soft, steady, honest.
+      </p>
+      <div class="actions">
+        <button class="btn secondary" id="toCute" aria-controls="step2">Okay… show me</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: CUTE LINES (AUTO) -->
+    <section class="step" id="step2" tabindex="0" aria-labelledby="t2">
+      <h1 class="title" id="t2">Small notes for your smile</h1>
+      <p class="lead">I wrote these for you. They’ll appear one by one — just like I learned to be patient, one step at a time.</p>
+      <div class="bubbles" id="bubbleList" aria-live="polite" aria-relevant="additions text"></div>
+    </section>
+
+    <!-- STEP 3: BIG PROPOSAL -->
+    <section class="step" id="step3" tabindex="0" aria-labelledby="t3">
+      <h1 class="title" id="t3">From sorry to something new</h1>
+      <div class="proposal" id="proposalText"></div>
+      <div class="actions" id="finalActions" style="margin-top:16px; display:none">
+        <button class="btn secondary" id="sayYes" aria-label="Say Yes">Yes</button>
+        <button class="btn ghost" id="sayLater" aria-label="Maybe Later">Maybe later</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =====================================================
+     STARFIELD
+     ===================================================== */
+  const starCanvas = document.getElementById('stars');
+  const sctx = starCanvas.getContext('2d', { alpha: true });
+  let stars = [];
+  function resizeStars() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    starCanvas.width = Math.floor(innerWidth * dpr);
+    starCanvas.height = Math.floor(innerHeight * dpr);
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.floor((innerWidth * innerHeight) / 6400);
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 1.2 + 0.2,
+      tw: Math.random() * 0.6 + 0.2,
+    }));
+  }
+  function drawStars(t) {
+    sctx.clearRect(0,0,innerWidth,innerHeight);
+    sctx.fillStyle = '#ffffff';
+    for (const st of stars) {
+      const glow = 0.5 + Math.sin(t * st.tw) * 0.5;
+      sctx.globalAlpha = 0.35 + glow * 0.6;
+      sctx.beginPath();
+      sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.globalAlpha = 1;
+  }
+  let rafId;
+  function loop(ts=0) { drawStars(ts/1000); rafId = requestAnimationFrame(loop); }
+  resizeStars();
+  if (!prefersReduced) loop();
+  window.addEventListener('resize', resizeStars, { passive: true });
+
+  /* =====================================================
+     SPARKLES
+     ===================================================== */
+  function spawnSparkle(){
+    const s = document.createElement('div');
+    s.className='spark';
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.top = Math.random()*100 + 'vh';
+    s.style.animationDuration = (Math.random()*2 + 2.2) + 's';
+    document.body.appendChild(s);
+    setTimeout(()=> s.remove(), 5200);
+  }
+  if (!prefersReduced) setInterval(spawnSparkle, 820);
+
+  /* =====================================================
+     PAWPRINTS
+     ===================================================== */
+  const pawsLayer = document.getElementById('paws-layer');
+  function spawnPaw(){
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 64 64');
+    svg.setAttribute('class','paw');
+    svg.style.left = (Math.random()*100) + 'vw';
+    svg.style.bottom = '-6vh';
+    svg.style.setProperty('--x-move', (Math.random()*40 - 20) + 'vw');
+    svg.style.animationDuration = (Math.random()*6 + 10) + 's';
+    const use = document.createElementNS('http://www.w3.org/2000/svg','use');
+    use.setAttributeNS('http://www.w3.org/1999/xlink','href','#pawSymbol');
+    svg.appendChild(use);
+    pawsLayer.appendChild(svg);
+    svg.addEventListener('animationend', ()=> svg.remove());
+  }
+  if (!prefersReduced) setInterval(spawnPaw, 1400);
+
+  /* =====================================================
+     STEP MANAGEMENT
+     ===================================================== */
+  const step1 = document.getElementById('step1');
+  const step2 = document.getElementById('step2');
+  const step3 = document.getElementById('step3');
+  function showStep(step){
+    for (const el of [step1, step2, step3]) el.classList.remove('active');
+    step.classList.add('active');
+    // Focus for accessibility
+    requestAnimationFrame(() => step.focus({ preventScroll: true }));
+  }
+
+  // Keyboard nav: Enter advances in step1; disables in others to avoid conflicts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && step1.classList.contains('active')) {
+      e.preventDefault();
+      toCute.click();
+    }
+  });
+
+  /* =====================================================
+     STEP 1 → STEP 2
+     ===================================================== */
+  const toCute = document.getElementById('toCute');
+  toCute.addEventListener('click', () => {
+    showStep(step2);
+    // Start auto bubbles after a short pause
+    setTimeout(startCuteLines, 900);
+  });
+
+  /* =====================================================
+     CUTE LINES (AUTO EVERY 2s)
+     ===================================================== */
+  const bubbleList = document.getElementById('bubbleList');
+  const cuteLines = [
+    "Are you lavender? Because you calm my chaos just by being near.",
+    "If I were a cat, I’d spend all nine lives curled up next to you.",
+    "You’re the Ruby in my sky — rare, radiant, impossible to replace.",
+    "I must be a stray cat, because I keep finding my way back to you.",
+    "You’re like lavender tea — warm, soothing, and exactly what I crave.",
+    "If love were gemstones, everyone else would be pebbles — you’d still be Ruby.",
+    "I don’t need nine lives. Just one, if I can spend it with you.",
+    "Cats only stay where they feel safe. I want to be that safe place for you."
+  ];
+  let bubbleIndex = 0;
+  let bubbleTimer = null;
+
+  function addNextBubble(){
+    if (bubbleIndex >= cuteLines.length){
+      clearInterval(bubbleTimer);
+      setTimeout(() => {
+        showStep(step3);
+        startProposal();
+      }, 1800);
+      return;
+    }
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = cuteLines[bubbleIndex++];
+    bubbleList.appendChild(b);
+    requestAnimationFrame(() => b.classList.add('show'));
+  }
+
+  function startCuteLines(){
+    // Seed first and then interval
+    addNextBubble();
+    bubbleTimer = setInterval(addNextBubble, 2000);
+  }
+
+  /* =====================================================
+     BIG PROPOSAL (TYPE PARAGRAPHS)
+     ===================================================== */
+  const proposalText = document.getElementById('proposalText');
+  const finalActions = document.getElementById('finalActions');
+  const sayYes = document.getElementById('sayYes');
+  const sayLater = document.getElementById('sayLater');
+
+  const proposalLines = [
+`Ruby,
+I’ve been turning over a thousand words in my head, trying to find the perfect ones. But nothing I say will ever be perfect — and maybe that’s the point. Love, apologies, and promises aren’t about perfection; they’re about honesty. That’s what I want to give you tonight.`,
+`I’m sorry. Not the small kind of sorry people toss around, but the kind that means: I see where I went wrong, I feel the weight of it, and I don’t ever want to repeat it. You deserved better. I want to be better — for you.`,
+`But this isn’t only an apology. It’s something bigger than regret. It’s hope. It’s the kind that makes me believe lavender skies look softer when you’re in them, that cats curl closer when you’re near, that even your name — Ruby — is a jewel I was lucky enough to find in this lifetime.`,
+`I don’t want to say sorry and walk away. I want to say sorry and walk forward — with you. I want to be the one who makes you laugh when the world feels heavy, who listens when your words are tangled, who notices the little victories no one else sees.`,
+`I want to remember your favorite color without asking, save every photo of every cat you send, and never forget that your name itself means precious.`,
+`So here’s my proposal: let me choose you — not just today, not just tomorrow, but every day after. Let me be the reason lavender feels like comfort, the reason cats feel like home, the reason your name shines brighter than any jewel.`,
+`Ruby, I’m not just asking for forgiveness. I’m asking for a beginning. A chance to turn this apology into a promise, and this promise into a life where you never have to doubt how much you mean to me.`,
+`Will you let me?`
+  ];
+
+  function typeParagraphs(lines, el, onDone){
+    el.textContent = "";
+    let p = 0, typing = null;
+    function typeNext(){
+      if (p >= lines.length){ onDone && onDone(); return; }
+      if (!typing){
+        const para = document.createElement('p');
+        para.style.marginTop = p===0 ? '0' : '14px';
+        para.style.opacity = '0.98';
+        el.appendChild(para);
+        typing = { para, idx: 0, text: lines[p] };
+      }
+      const speed = prefersReduced ? 0 : 18 + Math.floor(Math.random()*6);
+      const chunk = prefersReduced ? typing.text.length : 1;
+
+      if (typing.idx < typing.text.length){
+        typing.para.textContent += typing.text.slice(typing.idx, typing.idx+chunk);
+        typing.idx += chunk;
+        proposalText.scrollIntoView({ behavior: "smooth", block: "end" });
+        typing.para.textContent += typing.text.slice(typing.idx, typing.idx+chunk);
+        typing.idx += chunk;
+        setTimeout(typeNext, speed);
+      } else {
+        typing = null; p++;
+        setTimeout(typeNext, prefersReduced ? 0 : 320);
+      }
+    }
+    typeNext();
+  }
+
+  function pulseTitle(){
+    const t = step3.querySelector('.title');
+    if (!t) return;
+    t.animate([
+      { textShadow: '0 0 10px rgba(255,255,255,0.6), 0 0 26px rgba(201,167,243,0.6)' },
+      { textShadow: '0 0 18px rgba(255,255,255,0.95), 0 0 42px rgba(201,167,243,0.95)' },
+      { textShadow: '0 0 10px rgba(255,255,255,0.6), 0 0 26px rgba(201,167,243,0.6)' }
+    ], { duration: 2200, iterations: 2, easing: 'ease-in-out' });
+  }
+
+  function startProposal(){
+    proposalText.innerHTML = "";
+    finalActions.style.display = 'none';
+    typeParagraphs(proposalLines, proposalText, () => {
+      finalActions.style.display = 'flex';
+      burstConfetti(180);
+      pulseTitle();
+    });
+  }
+
+  /* =====================================================
+     CONFETTI & HEARTS
+     ===================================================== */
+  function randColor(){
+    const palette = ['#c9a7f3','#e7d2ff','#ffd6f0','#b082f1','#ffb3cd','#ffe98f','#d8c5ff','#fbe0ff'];
+    return palette[Math.floor(Math.random()*palette.length)];
+  }
+  function burstConfetti(n=140){
+    if (prefersReduced) return;
+    for (let i=0;i<n;i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random()*100 + 'vw';
+      c.style.background = randColor();
+      c.style.opacity = '0.95';
+      c.style.animationDuration = (Math.random()*1.7 + 2.2) + 's';
+      c.style.transform = `translateY(-10vh) rotate(${Math.random()*360}deg)`;
+      document.body.appendChild(c);
+      c.addEventListener('animationend', () => c.remove());
+    }
+  }
+  function popHeart(x,y){
+    if (prefersReduced) return;
+    const h = document.createElement('div');
+    h.className='heart';
+    h.style.setProperty('--tx', (x - innerWidth/2) + 'px');
+    h.style.setProperty('--ty', (y - innerHeight/2) + 'px');
+    document.body.appendChild(h);
+    setTimeout(()=> h.remove(), 900);
+  }
+
+  sayYes.addEventListener('click', (e) => {
+    burstConfetti(260);
+    for (let i=0;i<20;i++){
+      const ang = Math.random()*Math.PI*2;
+      const r = 120 + Math.random()*200;
+      popHeart(innerWidth/2 + Math.cos(ang)*r, innerHeight/2 + Math.sin(ang)*r);
+    }
+    sayYes.textContent = "You said yes 💜";
+    sayYes.disabled = true;
+  });
+
+  sayLater.addEventListener('click', () => {
+    const note = document.createElement('div');
+    note.className = 'bubble show';
+    note.style.marginTop = '12px';
+    note.textContent = "Thank you for hearing me. I’ll be patient — like lavender, I’ll keep showing up gently.";
+    proposalText.appendChild(note);
+  });
+
+  /* =====================================================
+     MOON EASTER EGG (sparkle burst)
+     ===================================================== */
+  const moon = document.querySelector('.moon');
+  moon.addEventListener('click', () => {
+    const r = moon.getBoundingClientRect();
+    sparkleAt(r.left + r.width/2, r.top + r.height/2);
+  });
+  function sparkleAt(x,y){
+    for (let i=0;i<14;i++){
+      const s = document.createElement('div');
+      s.style.position='fixed';
+      s.style.left = x + 'px';
+      s.style.top = y + 'px';
+      s.style.width='6px'; s.style.height='6px'; s.style.borderRadius='50%';
+      s.style.background='radial-gradient(circle,#fff 0%,#ffd166 60%,transparent 70%)';
+      s.style.boxShadow='0 0 10px #ffd166, 0 0 20px rgba(255,209,102,0.6)';
+      const angle = Math.random()*Math.PI*2;
+      const dist = 30 + Math.random()*50;
+      const tx = Math.cos(angle)*dist;
+      const ty = Math.sin(angle)*dist;
+      s.style.transition='transform 700ms ease-out, opacity 700ms ease-out';
+      document.body.appendChild(s);
+      requestAnimationFrame(()=>{
+        s.style.transform = `translate(${tx}px, ${ty}px) scale(0.6)`;
+        s.style.opacity='0';
+      });
+      setTimeout(()=>s.remove(), 800);
+    }
+  }
+
+  /* =====================================================
+     PAGE VISIBILITY SAFETY
+     ===================================================== */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(rafId);
+      if (bubbleTimer) clearInterval(bubbleTimer);
+    } else {
+      if (!prefersReduced) loop();
+      // If step2 is visible and bubbles not finished, resume progression
+      if (step2.classList.contains('active') && bubbleIndex < cuteLines.length && !prefersReduced) {
+        // restart gentle interval
+        bubbleTimer = setInterval(addNextBubble, 2000);
+      }
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
+```
